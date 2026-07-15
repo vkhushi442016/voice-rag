@@ -1,5 +1,5 @@
 import { Mic } from "lucide-react";
-import { useRef } from "react";
+import { useRef, useEffect } from "react";
 
 function VoiceButton({
     askQuestion,
@@ -9,9 +9,19 @@ function VoiceButton({
 }) {
     const recognitionRef = useRef(null);
 
+    // Clean up speech recognition if the component unmounts mid-speech
+    useEffect(() => {
+        return () => {
+            if (recognitionRef.current) {
+                recognitionRef.current.stop();
+            }
+        };
+    }, []);
+
     const toggleListening = () => {
         if (isProcessing) return;
 
+        // If already listening, stop it
         if (isListening && recognitionRef.current) {
             recognitionRef.current.stop();
             setIsListening(false);
@@ -21,7 +31,7 @@ function VoiceButton({
         const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
 
         if (!SpeechRecognition) {
-            alert("Speech Recognition is not supported in this browser.");
+            alert("Speech Recognition is not supported in this browser. Try Chrome or Safari.");
             return;
         }
 
@@ -34,7 +44,13 @@ function VoiceButton({
         recognition.maxAlternatives = 1;
 
         setIsListening(true);
-        recognition.start();
+        
+        try {
+            recognition.start();
+        } catch (error) {
+            console.error("Failed to start recognition:", error);
+            setIsListening(false);
+        }
 
         recognition.onresult = (event) => {
             const transcript = event.results[0][0].transcript;
@@ -45,7 +61,10 @@ function VoiceButton({
         };
 
         recognition.onerror = (event) => {
-            console.error(event.error);
+            // "no-speech" is a common error if the user stays silent, we handle it gracefully
+            if (event.error !== "no-speech") {
+                console.error("Speech recognition error:", event.error);
+            }
             setIsListening(false);
         };
 
@@ -55,7 +74,7 @@ function VoiceButton({
     };
 
     return (
-        <div className="fixed bottom-6 right-6 sm:bottom-8 sm:right-8 flex items-center justify-center z-50">
+        <div className="relative flex items-center justify-center">
             {/* Ambient Concentric Audio Pulse Waves */}
             {isListening && (
                 <>
@@ -68,18 +87,26 @@ function VoiceButton({
                 onClick={toggleListening}
                 disabled={isProcessing}
                 className={`
-                    relative w-14 h-14 sm:w-16 sm:h-16 rounded-full flex items-center justify-center shadow-lg transition-all duration-300 ease-out select-none
+                    relative w-14 h-14 rounded-full flex items-center justify-center 
+                    transition-all duration-300 ease-out select-none outline-none z-10
                     ${isListening 
-                        ? "bg-gradient-to-tr from-rose-500 to-red-600 text-white scale-110 shadow-red-500/30 ring-4 ring-rose-500/20" 
-                        : "bg-gradient-to-tr from-indigo-600 to-violet-600 text-white hover:from-indigo-700 hover:to-violet-700 hover:-translate-y-0.5 hover:shadow-indigo-500/20 hover:shadow-xl active:scale-95"
+                        ? "bg-gradient-to-r from-rose-500 to-pink-600 text-white scale-105 shadow-[0_0_20px_rgba(244,63,94,0.4)] ring-4 ring-rose-500/20 border-transparent" 
+                        : "bg-white text-gray-700 border border-gray-200 shadow-sm hover:border-gray-300 hover:-translate-y-0.5 hover:shadow-md active:translate-y-0 active:scale-98"
                     }
                     ${isProcessing ? "opacity-40 cursor-not-allowed pointer-events-none" : ""}
                 `}
                 aria-label={isListening ? "Stop listening" : "Start voice input"}
             >
+                {/* Internal fast ripple effect */}
+                {isListening && (
+                    <span className="absolute inset-0 rounded-full bg-rose-500/30 animate-ping [animation-duration:1.5s] pointer-events-none" />
+                )}
+                
                 <Mic 
-                    size={22} 
-                    className={`transition-transform duration-300 ${isListening ? "animate-bounce [animation-duration:1s]" : ""}`} 
+                    size={20} 
+                    className={`relative z-10 transition-all duration-300 ${
+                        isListening ? "scale-110" : "text-gray-500 hover:text-gray-800"
+                    }`} 
                 />
             </button>
         </div>

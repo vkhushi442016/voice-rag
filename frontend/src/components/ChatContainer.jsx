@@ -140,18 +140,20 @@ function ChatContainer() {
                     isProcessing={isProcessing}
                     handleFileUpload={handleFileUpload}
                     uploadStatus={uploadStatus}
+                    isListening={isListening}
+                    setIsListening={setIsListening}
                 />
                 <p className="text-center text-[11px] text-gray-400 mt-2 tracking-wide select-none">
                     AI generated responses can mistake details. Verify important context.
                 </p>
             </div>
 
-            <VoiceButton
+            {/* <VoiceButton
                 askQuestion={askQuestion}
                 isListening={isListening}
                 setIsListening={setIsListening}
                 isProcessing={isProcessing}
-            />
+            /> */}
         </div>
     );
 }
